@@ -117,6 +117,25 @@ func TestOTelInstrumentationForceFlush(t *testing.T) {
 			t.Fatalf("exported spans after flush = %d, want 1", got)
 		}
 	})
+	t.Run("nil receiver", func(t *testing.T) {
+		orig := activeInstrumentations()
+		defer func() {
+			resetInstrumentation()
+			if len(orig) > 0 {
+				SetInstrumentation(orig...)
+			}
+		}()
+
+		var nilOTel *OTelInstrumentation
+		if err := nilOTel.ForceFlush(context.Background()); err != nil {
+			t.Fatalf("nilOTel.ForceFlush failed: %v", err)
+		}
+
+		SetInstrumentation(nilOTel)
+		if err := tracingbridge.FlushTelemetry(context.Background()); err != nil {
+			t.Fatalf("FlushTelemetry with typed-nil OTelInstrumentation failed: %v", err)
+		}
+	})
 }
 
 type flushableTestProvider struct {
