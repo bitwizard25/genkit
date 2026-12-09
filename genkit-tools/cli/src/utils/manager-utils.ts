@@ -466,7 +466,7 @@ function isTraceFinalized(trace: TraceData | undefined): boolean {
     return true;
   }
   const spans = Object.values(trace.spans ?? {});
-  return spans.some((span) => !span.parentSpanId && span.endTime > 0);
+  return spans.some((span) => span && !span.parentSpanId && span.endTime > 0);
 }
 
 /**
@@ -642,11 +642,15 @@ export async function runWithManager(
   } finally {
     if (manager) {
       if (useEphemeral && traceIdsToFlush.size > 0) {
-        await Promise.all(
-          Array.from(traceIdsToFlush, (traceId) =>
-            waitForTraceFlush(manager, traceId, options?.traceFlushOptions)
-          )
-        );
+        try {
+          await Promise.all(
+            Array.from(traceIdsToFlush, (traceId) =>
+              waitForTraceFlush(manager, traceId, options?.traceFlushOptions)
+            )
+          );
+        } catch (e) {
+          logger.debug(`Error waiting for trace flush: ${String(e)}`);
+        }
       }
       await manager.stop();
     }
